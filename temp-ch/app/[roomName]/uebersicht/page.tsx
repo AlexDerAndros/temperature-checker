@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { BackButton } from "@/components/Components";
 import { useEffect, useState, useRef } from "react";
 import { onSnapshot, query, collection, where } from "firebase/firestore";
@@ -18,6 +19,8 @@ export default function Dashboard() {
   const [difference, setDifference] = useState(0);
   const [typeDifference, setTypeDifference] = useState("");
   const [loading, setLoading] = useState(true);
+  const params = useParams();
+  const roomName = params.roomName as string;
 
 
   // Refs für GSAP-Animationen
@@ -174,7 +177,7 @@ export default function Dashboard() {
               </div>
               <div className="flex flex-col">
                 <span className="text-xs text-secondary font-medium">Raum</span>
-                <span className="font-bold text-sm text-tertiary">Noch nicht verfügbar</span>
+                <span className="font-bold text-sm ">{roomName}</span>
               </div>
             </div>
 

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useDarkLight } from "@/contexts/DarkLightContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { setRoom, deleteRoom as deleteRoomAction } from "@/backend/actions";
@@ -14,7 +15,7 @@ const iconStyle = "h-10 w-10 flex items-center justify-center p-2 cursor-pointer
 export default function Header() {
   const { user, SignOut } = useAuth();
   const { darkMode, toggleTheme, container, containerHover } = useDarkLight();
-  
+  const router = useRouter();
   // Settings Tab State & Refs
   const [settingTab, setSettingTab] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -296,7 +297,7 @@ export default function Header() {
                       className={`flex items-center justify-between px-3 py-2.5 rounded-xl ${containerHover} transition text-sm font-medium group`}
                     >
                       <Link 
-                        href={`/${room.name.replace(/\s+/g, '-')}/uebersicht`}
+                        href={`/${room.name.replace(/\s+/g, '-')}/allgemein`}
                         onClick={() => animateCloseRooms()}
                         className="truncate flex-grow hover:text-indigo-500 transition"
                       >
@@ -374,7 +375,8 @@ export default function Header() {
 
               {/* Ausloggen-Button */}
               <button 
-                onClick={() => animateCloseSettings(() => SignOut())}
+                onClick={() => animateCloseSettings(() =>  {
+                  SignOut(); router.push("/");})}
                 className="w-full flex items-center justify-center gap-2 py-2 px-4 mt-1 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer"
               >
                 <LogOut size={16} />
