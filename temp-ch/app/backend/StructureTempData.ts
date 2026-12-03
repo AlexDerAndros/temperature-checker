@@ -37,9 +37,11 @@ const addTempData = async (sensorId: string, temp: number, hum: number) => {
         const sensorDoc = await sensorRef.get();
         
         let assignedUser = "unknown";
+        let room = "unknown";
         if (sensorDoc.exists) {
             const sensorData = sensorDoc.data();
             assignedUser = sensorData?.user || "unknown";
+            room = sensorData?.room || "unknown";
         } else {
             console.warn(`Warnung: Keine Zuordnung für Sensor-ID ${sensorId} gefunden.`);
         }
@@ -49,6 +51,7 @@ const addTempData = async (sensorId: string, temp: number, hum: number) => {
             lastSeen: germanTime, // Aktualisiert sich bei jeder Messung auf die aktuelle deutsche Zeit
             active: true // Wenn er Daten sendet, ist er aktiv
         }, { merge: true });
+  
          
         // 3. Temperatur-Messwert mitsamt dem ermittelten User speichern
         const docRef = await dbAdmin.collection("temperatures").add({
@@ -57,7 +60,8 @@ const addTempData = async (sensorId: string, temp: number, hum: number) => {
             humidity: hum, 
             timestamp: timestampMs, 
             datePlusTime: germanTime,
-            user: assignedUser
+            user: assignedUser,
+            room: room
         });
 
         return { success: true, id: docRef.id };
