@@ -1,40 +1,92 @@
 "use client";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { BackButton } from "@/components/Components";
 import { useEffect, useState, useRef } from "react";
 import { onSnapshot, query, collection, where } from "firebase/firestore";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDarkLight } from "@/contexts/DarkLightContext";
 import { db } from "@/config/firebaseClient";
-import { getOwnSensors } from "@/backend/getFrontend";
+import { getOwnRoomSensors, getOwnRooms } from "@/backend/getFrontend";
 import gsap from "gsap";
-import { Thermometer, Droplets, Clock, Activity, Cpu } from "lucide-react";
+import { Thermometer, Droplets, Clock, Activity, Cpu, AlertTriangle, ArrowLeft } from "lucide-react";
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const {container, containerHover} = useDarkLight();
+  const { container, containerHover } = useDarkLight();
+  const router = useRouter();
+  
   const [temperatures, setTemperatures] = useState<any[]>([]);
   const [ownSensors, setOwnSensors] = useState<any[]>([]);
   const [difference, setDifference] = useState(0);
   const [typeDifference, setTypeDifference] = useState("");
   const [loading, setLoading] = useState(true);
-  const params = useParams();
-  const roomName = params.roomName as string;
 
+  // Raum-Validierungs States
+  const [validatingRoom, setValidatingRoom] = useState(true);
+  const [isRoomValid, setIsRoomValid] = useState(true);
+  const [verifiedRoomName, setVerifiedRoomName] = useState("");
+
+  const params = useParams();
+  const rawRoomNameFromUrl = params.roomName as string;
 
   // Refs für GSAP-Animationen
   const headerRef = useRef<HTMLDivElement>(null);
   const statsRef = useRef<HTMLDivElement>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
 
-  // 1. Temperaturen laden
+  // 1. Räume laden und URL-Raumnamen gegen Datenbank validieren
   useEffect(() => {
-    if (!user?.email) return;
+    const validateAndFetchRooms = async () => {
+     if (!user?.email) {
+        if (user === null) {
+          setIsRoomValid(false);
+          setValidatingRoom(false); 
+        }
+        return;
+      }
+
+      try {
+        const result = await getOwnRooms(user.email);
+        if (result.success && result.ownRooms) {
+          const rooms = result.ownRooms;
+          
+          // Bereinige den URL-Parameter (z.B. "Wohn-Zimmer" -> "Wohn Zimmer")
+          const decodedUrlRoom = rawRoomNameFromUrl ? rawRoomNameFromUrl.replace(/-/g, ' ') : "";
+
+          // Prüfe, ob ein Raum in der Datenbank exakt so heißt (Groß-/Kleinschreibung ignorieren)
+          const matchedRoom = rooms.find((r: any) => 
+            r.name && r.name.toLowerCase() === decodedUrlRoom.toLowerCase()
+          );
+
+          if (matchedRoom) {
+            setIsRoomValid(true);
+            setVerifiedRoomName(matchedRoom.id);
+          } else {
+            setIsRoomValid(false);
+          }
+        } else {
+          setIsRoomValid(false);
+        }
+      } catch (error) {
+        console.error("Fehler bei der Raumvalidierung:", error);
+        setIsRoomValid(false);
+      } finally {
+        setValidatingRoom(false);
+      }
+    };
+
+    validateAndFetchRooms();
+  }, [user, rawRoomNameFromUrl]);
+
+  // 2. Temperaturen laden (nur wenn Raum gültig ist)
+  useEffect(() => {
+    if (!user?.email || !isRoomValid) return;
 
     const q = query(
       collection(db, 'temperatures'),
-      where("user", "==", user.email) 
+      where("user", "==", user.email),
+      where("room", "==", verifiedRoomName)
     );
  
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -53,7 +105,7 @@ export default function Dashboard() {
       if (datas.length > 0) {
         datas.sort((a: any, b: any) => b.timestamp - a.timestamp); // Neueste zuerst für die Karten-Ansicht
 
-        const newestEntry = datas[0]; // Da absteigend sortiert, ist der erste der neueste
+        const newestEntry = datas[0]; 
         const timePast = newestEntry.timestamp; 
         const timeNow = Date.now(); 
         
@@ -87,14 +139,14 @@ export default function Dashboard() {
     });
  
     return () => unsubscribe();
-  }, [user]);
+  }, [user, isRoomValid]);
 
-  // 2. Sensoren des Users laden
+  // 3. Sensoren des Users laden (nur wenn Raum gültig ist)
   useEffect(() => {
     const initData = async () => {
-      if (user && user.email) {
+      if (user && user.email && isRoomValid && verifiedRoomName) {
         try {
-          const ownRes = await getOwnSensors(user.email);
+          const ownRes = await getOwnRoomSensors(user.email, verifiedRoomName);
           let newArray: any[] = [];
           if (ownRes.success) newArray = ownRes.ownSensors;
           setOwnSensors(newArray);
@@ -105,11 +157,11 @@ export default function Dashboard() {
     };
      
     initData();
-  }, [user]);
+  }, [user, isRoomValid, verifiedRoomName]);
 
-  // 3. GSAP Entrance Animationen sobald Daten da sind und geladen wurde
+  // 4. GSAP Entrance Animationen sobald Daten da sind und geladen wurde
   useEffect(() => {
-    if (!loading) {
+    if (!loading && isRoomValid) {
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
       
       if (headerRef.current) {
@@ -127,8 +179,45 @@ export default function Dashboard() {
         );
       }
     }
-  }, [loading]);
+  }, [loading, isRoomValid]);
 
+  // Fall 1: Während die Validierung läuft
+  if (validatingRoom) {
+    return (
+      <div className="w-full min-h-screen flex flex-col items-center justify-center gap-3">
+        <div className="w-8 h-8 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin"></div>
+        <p className="text-secondary text-sm animate-pulse">Überprüfe Raum-Berechtigung...</p>
+      </div>
+    );
+  }
+
+  // Fall 2: Wenn der Raum ungültig ist (Manipulierte URL oder existiert nicht)
+  if (!isRoomValid && !validatingRoom) {
+    return (
+      <div className="w-full min-h-screen flex flex-col items-center justify-center px-4">
+        <div className={`w-full max-w-md p-8 rounded-3xl ${container} border border-secondary/10 shadow-xl flex flex-col items-center text-center gap-4`}>
+          <div className="p-4 bg-red-500/10 text-red-500 rounded-2xl">
+            <AlertTriangle size={36} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h3 className="font-bold text-lg">Ungültiger oder unbekannter Raum</h3>
+            <p className="text-sm text-secondary">
+              Der angegebene Raum <span className="font-semibold ">"{rawRoomNameFromUrl}"</span> existiert nicht in deinem Account oder wurde gelöscht.
+            </p>
+          </div>
+          <Link 
+            href="/"
+            className="mt-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition flex items-center gap-2 shadow-md shadow-indigo-500/20"
+          >
+            <ArrowLeft size={16} />
+            Zurück zur Startseite
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Fall 3: Raum ist gültig -> Reguläres Dashboard rendern mit dem verifizierten Namen
   return (
     <div className="w-full min-h-screen px-4 md:px-12 py-8 flex flex-col items-center">
       <div className="w-full max-w-5xl mb-6">
@@ -153,10 +242,10 @@ export default function Dashboard() {
           {/* Aufgewertete Stats-Bar (Sensor-ID, Raum, Letztes Update) */}
           <div 
             ref={statsRef}
-            className={`w-full grid grid-cols-1 md:grid-cols-3 gap-4 p-6 rounded-3xl  border border-secondary/10 shadow-sm ${container}`}
+            className={`w-full grid grid-cols-1 md:grid-cols-3 gap-4 p-6 rounded-3xl border border-secondary/10 shadow-sm ${container}`}
           >
             {/* Sensor ID Box */}
-            <div className="flex items-center gap-4 p-3 rounded-2xl ">
+            <div className="flex items-center gap-4 p-3 rounded-2xl">
               <div className="p-3 rounded-xl bg-indigo-500/10 text-indigo-500">
                 <Cpu size={20} />
               </div>
@@ -171,18 +260,18 @@ export default function Dashboard() {
             </div>
 
             {/* Raum Box */}
-            <div className="flex items-center gap-4 p-3 rounded-2xl ">
+            <div className="flex items-center gap-4 p-3 rounded-2xl">
               <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500">
                 <Activity size={20} />
               </div>
               <div className="flex flex-col">
                 <span className="text-xs text-secondary font-medium">Raum</span>
-                <span className="font-bold text-sm ">{roomName}</span>
+                <span className="font-bold text-sm">{verifiedRoomName}</span>
               </div>
             </div>
 
             {/* Letzte Aktualisierung Box */}
-            <div className="flex items-center gap-4 p-3 rounded-2xl ">
+            <div className="flex items-center gap-4 p-3 rounded-2xl">
               <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500">
                 <Clock size={20} />
               </div>
@@ -208,7 +297,7 @@ export default function Dashboard() {
                 {temperatures.map((temp, index) => (
                   <div 
                     key={index}
-                    className={`flex flex-col justify-between p-6 rounded-3xl  transition-all duration-300 border border-secondary/10 shadow-sm group hover:-translate-y-1 ${container} ${containerHover} `}
+                    className={`flex flex-col justify-between p-6 rounded-3xl transition-all duration-300 border border-secondary/10 shadow-sm group hover:-translate-y-1 ${container} ${containerHover}`}
                   >
                     {/* Karten Header */}
                     <div className="flex justify-between items-start mb-4">
@@ -232,7 +321,7 @@ export default function Dashboard() {
                         <span className="flex items-center gap-1.5">
                           <Droplets size={16} className="text-blue-500" /> Luftfeuchtigkeit
                         </span>
-                        <span className="font-bold ">
+                        <span className="font-bold">
                           {Math.floor(temp.humidity)}%
                         </span>
                       </div>

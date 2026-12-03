@@ -158,6 +158,7 @@ export function HomeLandingPage({ container, hover, transition }: HomepageProps)
 
  function Homepage() {
   const { user } = useAuth();
+  const {container, containerHover} = useDarkLight();
   const router = useRouter();
   
   const [rooms, setRooms] = useState<any[]>([]);
@@ -231,13 +232,13 @@ export function HomeLandingPage({ container, hover, transition }: HomepageProps)
         
         {loadingRooms ? (
           // Lade-Zustand während geprüft wird, ob Räume da sind
-          <div className="w-full p-12 rounded-2xl flex flex-col items-center justify-center gap-3 bg-container border border-gray-200 dark:border-gray-800 shadow-lg">
+          <div className={`w-full p-12 rounded-2xl flex flex-col items-center justify-center gap-3 ${container} border border-gray-200 dark:border-gray-800 shadow-lg`}>
             <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
             <p className="text-sm font-medium text-gray-500">Überprüfe Räume und leite weiter...</p>
           </div>
         ) : rooms.length === 0 ? (
           // Fall 1: Keine Räume vorhanden (Empty State)
-          <div className="w-full p-8 sm:p-10 rounded-3xl text-center bg-container border border-gray-200 dark:border-gray-800 shadow-xl flex flex-col items-center gap-4">
+          <div className={`w-full p-8 sm:p-10 rounded-3xl text-center  ${container} border border-gray-200 dark:border-gray-800 shadow-xl flex flex-col items-center gap-4`}>
             <div className="p-4 bg-indigo-500/10 text-indigo-500 rounded-2xl">
               <HomeIcon size={36} />
             </div>
@@ -253,7 +254,7 @@ export function HomeLandingPage({ container, hover, transition }: HomepageProps)
             </div>
           </div>
         ) : (
-          <div className="w-full p-6 sm:p-8 rounded-3xl bg-container border border-gray-200 dark:border-gray-800 shadow-xl flex flex-col gap-4">
+          <div className={`w-full p-6 sm:p-8 rounded-3xl ${container} border border-gray-200 dark:border-gray-800 shadow-xl flex flex-col gap-4`}>
             <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
                 Bitte wähle einen Raum aus
@@ -272,7 +273,7 @@ export function HomeLandingPage({ container, hover, transition }: HomepageProps)
                   <Link
                     key={room.id || roomName}
                     href={`/${slug}/uebersicht`}
-                    className="flex items-center justify-between p-4 rounded-2xl bg-containerHover hover:border-indigo-500 border border-transparent transition-all group shadow-sm"
+                    className={`flex items-center justify-between p-4 rounded-2xl ${containerHover} hover:border-indigo-500 border border-transparent transition-all group shadow-sm`}
                   >
                     <div className="flex items-center gap-3">
                       <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-500 group-hover:scale-105 transition">

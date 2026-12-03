@@ -33,6 +33,24 @@ export const getOwnSensors = async (email: string) => {
     }
 };
 
+export const getOwnRoomSensors = async (email: string, room: string) => {
+    try {
+        const snapshot = await dbAdmin.collection("sensors")
+            .where("user", "==", email)
+            .where("room", "==", room)
+            .get();
+        const ownSensors = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+
+        return { success: true, ownSensors };
+    } catch (e) {
+        console.error("Fehler beim Abrufen der Sensoren:", e);
+        return { success: false, error: "Datenbankfehler", ownSensors: [] };
+    }
+};
+
 export const getAllSensors = async () => {
     try {
         const snapshot = await dbAdmin.collection("sensors").get();

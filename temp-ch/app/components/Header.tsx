@@ -16,6 +16,7 @@ export default function Header() {
   const { user, SignOut } = useAuth();
   const { darkMode, toggleTheme, container, containerHover } = useDarkLight();
   const router = useRouter();
+  
   // Settings Tab State & Refs
   const [settingTab, setSettingTab] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -26,7 +27,7 @@ export default function Header() {
   const roomsMenuRef = useRef<HTMLDivElement>(null);
   const roomsButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Rooms Data & Error States (explizit als string | null typisiert)
+  // Rooms Data & Error States
   const [rooms, setRooms] = useState<any[]>([]);
   const [name, setName] = useState("");
   const [errorGet, setErrorGet] = useState<string | null>(null);
@@ -130,11 +131,10 @@ export default function Header() {
       if (user && user.email) {
         const result = await getOwnRoomsAction(user.email);
         if (result.success && result.ownRooms) {
-          // Räume sicher typisieren / casten für die Sortierung
           const sortedRooms = [...result.ownRooms].sort((a: any, b: any) => {
             const timeA = new Date(a.updated_at || a.updatedAt || 0).getTime();
             const timeB = new Date(b.updated_at || b.updatedAt || 0).getTime();
-            return timeB - timeA; // Absteigend (neueste zuerst)
+            return timeB - timeA;
           });
           setRooms(sortedRooms);
         } else {
@@ -147,32 +147,30 @@ export default function Header() {
   };
 
   const addRoom = async () => {
-  setErrorAdd(null);
-  
- 
-  const trimmedName = name.trim(); 
+    setErrorAdd(null);
+    const trimmedName = name.trim(); 
 
-  if (!trimmedName) {
-    setErrorAdd("Bitte gib einen Raumnamen ein.");
-    return;
-  }
+    if (!trimmedName) {
+      setErrorAdd("Bitte gib einen Raumnamen ein.");
+      return;
+    }
 
-  try {
-    if (user && user.email) {
-      const result = await setRoom(trimmedName, user.email, 0, 0);
-      if (result.success) {
-        setName("");
-        setErrorAdd(null);
-        getOwnRooms();
-      } else {
-        setErrorAdd(typeof result.error === "string" ? result.error : "Fehler beim Hinzufügen.");
-      }
-    }  
-  } catch (e) {
-    setErrorAdd(e instanceof Error ? e.message : String(e));
-  }
-};
-  // Delete Room with Error Handling
+    try {
+      if (user && user.email) {
+        const result = await setRoom(trimmedName, user.email, 0, 0);
+        if (result.success) {
+          setName("");
+          setErrorAdd(null);
+          getOwnRooms();
+        } else {
+          setErrorAdd(typeof result.error === "string" ? result.error : "Fehler beim Hinzufügen.");
+        }
+      }  
+    } catch (e) {
+      setErrorAdd(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const deleteRoom = async (roomName: string) => {
     setErrorDel(null);
     try {
@@ -186,6 +184,35 @@ export default function Header() {
     } catch (e) {
        setErrorDel(e instanceof Error ? e.message : String(e));
     }
+  };
+
+  // Sichere Navigations-Validierung beim Klick auf einen Raum
+  const handleRoomClick = async (roomName: string) => {
+    animateCloseRooms(async () => {
+      if (!user?.email) return;
+
+      try {
+        // Frischen Datenbestand aus der Datenbank holen & validieren
+        const result = await getOwnRoomsAction(user.email);
+        if (result.success && result.ownRooms) {
+          const matchedRoom = result.ownRooms.find(
+            (r: any) => r.name && r.name.toLowerCase() === roomName.toLowerCase()
+          );
+
+          if (matchedRoom) {
+            const slug = matchedRoom.id.replace(/\s+/g, '-');
+            router.push(`/${slug}/allgemein`);
+          } else {
+            alert("Dieser Raum existiert nicht mehr oder ist deinem Account nicht zugeordnet.");
+            getOwnRooms(); 
+          }
+        } else {
+          alert("Fehler bei der Raum-Verifizierung.");
+        }
+      } catch (error) {
+        console.error("Fehler bei der Raumprüfung im Header:", error);
+      }
+    });
   };
 
   useEffect(() => {
@@ -221,7 +248,7 @@ export default function Header() {
                 setRoomsTab(true);
               }
             }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm  ${container} ${containerHover}  border  border-gray-200 dark:border-gray-800 cursor-pointer shadow-sm`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm ${container} ${containerHover} border border-gray-200 dark:border-gray-800 cursor-pointer shadow-sm`}
             aria-label="Räume verwalten"
           >
             <Home size={16} className="text-indigo-500" />
@@ -234,7 +261,7 @@ export default function Header() {
           {roomsTab && (
             <div 
               ref={roomsMenuRef}
-              className={`absolute left-3/10 md:left-1/2 -translate-x-1/2 top-12 w-80 p-4 rounded-2xl ${container} shadow-2xl border border-gray-200 dark:border-gray-800 z-50 flex flex-col gap-3 shadow-lg`}
+              className={`absolute left-3/10 md:left-1/2 -translate-x-1/2 top-12 w-80 p-4 rounded-2xl ${container} shadow-2xl border border-gray-200 dark:border-gray-800 z-50 flex flex-col gap-3`}
             >
               {/* Header */}
               <div className="flex items-center justify-between pb-2 border-b border-gray-200 dark:border-gray-700">
@@ -286,7 +313,7 @@ export default function Header() {
                 </button>
               </div>
 
-              {/* Rooms List (sorted) */}
+              {/* Rooms List (sorted mit Validierungs-Klick) */}
               <div className="max-h-60 overflow-y-auto flex flex-col gap-1.5 pt-1 pr-1">
                 {rooms.length === 0 ? (
                   <p className="text-xs text-secondary text-center py-4">Keine Räume vorhanden.</p>
@@ -296,13 +323,12 @@ export default function Header() {
                       key={room.id || room.name}
                       className={`flex items-center justify-between px-3 py-2.5 rounded-xl ${containerHover} transition text-sm font-medium group`}
                     >
-                      <Link 
-                        href={`/${room.name.replace(/\s+/g, '-')}/allgemein`}
-                        onClick={() => animateCloseRooms()}
-                        className="truncate flex-grow hover:text-indigo-500 transition"
+                      <button 
+                        onClick={() => handleRoomClick(room.name)}
+                        className="truncate flex-grow text-left hover:text-indigo-500 transition bg-transparent border-none cursor-pointer p-0 font-medium text-inherit"
                       >
                         {room.name}
-                      </Link>
+                      </button>
                       <button 
                         onClick={() => deleteRoom(room.name)}
                         className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-500 transition opacity-80 group-hover:opacity-100 cursor-pointer"
@@ -340,7 +366,6 @@ export default function Header() {
               ref={menuRef}
               className={`absolute right-0 top-12 w-64 p-4 rounded-2xl ${container} shadow-2xl border border-gray-200 dark:border-gray-800 z-50 flex flex-col gap-3`}
             >
-              {/* Header im Popover */}
               <div className="flex items-center justify-between pb-2 border-b border-gray-200 dark:border-gray-700">
                 <span className="text-xs font-semibold tracking-wider text-secondary uppercase">Übersicht</span>
                 <button onClick={() => animateCloseSettings()} className="p-1 rounded-full hover:bg-containerHover transition">
@@ -348,7 +373,6 @@ export default function Header() {
                 </button>
               </div>
 
-              {/* User Info */}
               <div className="flex items-center gap-3 py-1">
                 <div className="p-2 rounded-full bg-slate-200 dark:bg-slate-800 text-primary dark:text-white">
                   <User size={20} />
@@ -359,7 +383,6 @@ export default function Header() {
                 </div>
               </div>
 
-              {/* Liste mit Optionen inklusive "Mehr..." / Einstellungen-Seite */}
               <ul className="flex flex-col gap-1 pt-1">
                 <li>
                   <Link 
@@ -373,7 +396,6 @@ export default function Header() {
                 </li>
               </ul>
 
-              {/* Ausloggen-Button */}
               <button 
                 onClick={() => animateCloseSettings(() =>  {
                   SignOut(); router.push("/");})}
