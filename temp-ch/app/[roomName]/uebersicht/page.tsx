@@ -289,7 +289,7 @@ export default function Dashboard() {
             <h3 className="text-xl font-bold px-1">Messwerte-Historie</h3>
             
             {temperatures.length === 0 ? (
-              <div className="w-full p-12 text-center rounded-3xl bg-[var(--color-container)] dark:bg-[var(--color-containerDark)] border border-secondary/10">
+              <div className={` ${container} w-full p-12 text-center rounded-3xl  border `}>
                 <p className="text-secondary">Es sind noch keine Temperaturdaten vorhanden.</p>
               </div>
             ) : (

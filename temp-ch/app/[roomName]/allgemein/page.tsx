@@ -150,6 +150,7 @@ export default function Homepage() {
     return () => unsubscribe();
   }, [user, isRoomValid]);
 
+
  
   if (isValidating) {
     return (
@@ -231,7 +232,7 @@ export default function Homepage() {
                   <TrendingUp size={18} />
                 </div>
                 <h3 className={`font-bold text-base md:text-lg ${transition}`}>
-                  Liniendiagramm der letzten 2 Stunden
+                  Liniendiagramm der letzten 2 Messungsstunden
                 </h3>
               </div>
               {mounted && (
