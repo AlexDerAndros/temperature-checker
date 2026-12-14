@@ -3,7 +3,7 @@ import { dbAdmin } from "../config/firebaseServer.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const MAX_READINGS_PER_ROOM = 4; // Zum Testen auf 4; für den Livebetrieb auf 60 stellen
+const MAX_READINGS_PER_ROOM = 60; // Zum Testen auf 4; für den Livebetrieb auf 60 stellen
 const WARNING_COOLDOWN_MS = 30 * 60 * 1000; // 30 Minuten Cooldown gegen doppelte Warnungen
 
 app.use(express.json());

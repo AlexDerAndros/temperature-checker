@@ -1,6 +1,8 @@
 'use server';
 
+import { tryLoadManifestWithRetries } from "next/dist/server/load-components";
 import { dbAdmin } from "../config/firebaseServer";
+import { error } from "console";
 
 //Admin Überprüfung
 export const getRole = async(email:string): Promise<string> => {
@@ -117,4 +119,28 @@ export const getAllRooms = async () => {
         console.error("Fehler beim Abrufen aller Räume:", e);
         return { success: false, error: "Datenbankfehler", allRooms: [] };
     }
+};
+
+// User Warnungen bekommen
+export const getWarnings = async (email: string) => {
+  if (!email) {
+    return { success: false, warnings: [], error: "Keine E-Mail vorhanden" };
+  }
+
+  try {
+    const snapshot = await dbAdmin
+      .collection("warnings")
+      .where("user", "==", email)
+      .get();
+
+    const warnings = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
+    return { success: true, warnings };
+  } catch (e:any) {
+    console.error("Fehler beim Abrufen der Warnungen:", e);
+    return { success: false, warnings: [], error: "Datenbankfehler" + e };
+  }
 };

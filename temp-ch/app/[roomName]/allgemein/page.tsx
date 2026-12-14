@@ -35,6 +35,7 @@ export default function Homepage() {
   const [isValidating, setIsValidating] = useState(true);
   const [isRoomValid, setIsRoomValid] = useState(false);
   const [verifiedRoomName, setVerifiedRoomName] = useState("");
+  const [errorSide, setErrorSide] = useState(false);
 
   const { user } = useAuth();
   const params = useParams();
@@ -149,8 +150,19 @@ export default function Homepage() {
 
     return () => unsubscribe();
   }, [user, isRoomValid]);
+   useEffect(() => {
+    setErrorSide(false);
 
+    if (isValidating || isRoomValid) {
+      return;
+    }
 
+    const timer = setTimeout(() => {
+      setErrorSide(true);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [isValidating, isRoomValid]);
  
   if (isValidating) {
     return (
@@ -162,7 +174,7 @@ export default function Homepage() {
   }
 
   // Zustand 2: Wenn der Raum nach der Prüfung ungültig ist (Fehlerseite)
-  if (!isRoomValid) {
+  if (!isRoomValid && errorSide) {
     return (
       <div className="w-full min-h-[calc(100vh-5rem)] flex flex-col items-center justify-center px-4">
         <div className={`w-full max-w-md p-8 rounded-3xl ${container} border border-secondary/10 shadow-xl flex flex-col items-center text-center gap-4`}>

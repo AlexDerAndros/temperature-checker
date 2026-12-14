@@ -1,5 +1,5 @@
 "use client";
-import { getOwnSensors } from "@/backend/getFrontend";
+import { getOwnSensors, getWarnings } from "@/backend/getFrontend";
 import { Activity, AlertTriangle, Cpu, TrendingUp } from "lucide-react";
 import  Link  from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,6 +15,8 @@ export default function WarningsSensorsTab() {
     const transition = "transition-alternate duration-300";
     const [ownSensors, setOwnSensors] = useState<any[]>([]);
     const [sensorColor, setSensorColor] = useState("");
+    const [warnings, setWarnings] = useState<any[]>([]);
+    const [warningsColor, setWarningsColor] = useState("");
     useEffect(() => {
     const initData = async () => {
       if (user && user.email) {
@@ -34,9 +36,33 @@ export default function WarningsSensorsTab() {
         }
       }
     };
+    
      
     initData();
+   
   }, [user]);
+
+  useEffect(() => {
+    const initWarnings = async() => {
+        if (user && user.email) {
+        try {
+          const res = await getWarnings(user.email);
+          let newArray: any[] = [];
+          if (res.success) newArray = res.warnings;
+          
+          if (newArray.length > 0) {
+            setWarningsColor("bg-warm");
+          } else {
+            setWarningsColor("bg-normal");
+          }
+          setWarnings(newArray);
+        } catch (error) {
+          console.error("Fehler beim Laden der Warnungen:", error);
+        }
+      }
+    }; 
+    initWarnings();
+  },[user])
 
     return (
        <>
@@ -56,8 +82,8 @@ export default function WarningsSensorsTab() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-2xl font-extrabold">0</span>
-                <div className="w-4 h-4 bg-normal rounded-full aniTemp shadow-md shadow-emerald-500/50"></div>
+                <span className="text-2xl font-extrabold">{warnings?.length || 0}</span>
+                <div className={`w-4 h-4 ${warningsColor} rounded-full aniTemp shadow-md shadow-emerald-500/50`}></div>
               </div>
             </section>
           </Link>

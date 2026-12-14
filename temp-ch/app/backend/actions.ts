@@ -163,3 +163,12 @@ export const deleteRoom = async (name: string) => {
   }
 };
 
+//Warnungen löschen
+export const deleteWarning = async(id: string) => {
+  try {
+    await dbAdmin.collection("warnings").doc(id).delete();
+    return { success: true };
+  }catch(e) {
+    return { success: false, error: "Datenbankfehler" };
+  }
+}
