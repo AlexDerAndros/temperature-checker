@@ -16,6 +16,7 @@ import { gsap } from "gsap";
 import { BackButton } from "@/components/Components";
 import { getWarnings } from "@/backend/getFrontend";
 import { deleteWarning } from "@/backend/actions";
+import { askGemini } from "@/backend/analyse";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDarkLight } from "@/contexts/DarkLightContext";
 
@@ -68,6 +69,12 @@ export default function WarningsPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [brokenGifs, setBrokenGifs] = useState<Record<string, boolean>>({});
+
+  // Gemini-Test States
+  const [inputG, setInputG] = useState("");
+  const [outputG, setOutputG] = useState("");
+  const [geminiLoading, setGeminiLoading] = useState(false);
+  const [geminiError, setGeminiError] = useState<string | null>(null);
 
   const pageRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -177,6 +184,39 @@ export default function WarningsPage() {
       }
     } finally {
       setDeletingId(null);
+    }
+  };
+
+ const handleGeminiTest = async (prompt: string) => {
+    const trimmed = prompt.trim();
+    if (!trimmed || geminiLoading) return;
+
+    setGeminiLoading(true);
+    setGeminiError(null);
+    setOutputG("");
+
+    try {
+      const result = await askGemini(trimmed);
+      if (result?.ok) {
+        setOutputG(result.text || "Leere Antwort von Gemini erhalten.");
+      } else {
+        const errMessage =
+          typeof result?.error === "string"
+            ? result.error
+            : result?.error instanceof Error
+            ? result.error.message
+            : "Gemini-Anfrage fehlgeschlagen.";
+        setGeminiError(errMessage);
+      }
+    } catch (e: unknown) {
+      console.error("Fehler beim Gemini-Test:", e);
+      const catchMessage =
+        e instanceof Error
+          ? e.message
+          : "Unerwarteter Fehler beim Aufruf von Gemini.";
+      setGeminiError(catchMessage);
+    } finally {
+      setGeminiLoading(false);
     }
   };
 
@@ -335,6 +375,54 @@ export default function WarningsPage() {
             })}
           </div>
         )}
+
+        {/* Gemini-Testbereich */}
+        <section
+          className={`${container} ${transition} p-5 md:p-6 rounded-2xl border border-secondary/15 flex flex-col gap-4`}
+        >
+          <div className="flex flex-col gap-1">
+            <h2 className="text-base font-bold">Gemini API Test</h2>
+            <p className="text-xs text-secondary">
+              Teste deinen `askGemini`-Aufruf direkt mit einem beliebigen Prompt.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              value={inputG}
+              onChange={(e) => setInputG(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleGeminiTest(inputG);
+                }
+              }}
+              placeholder="z. B. Warum könnte es im Wohnzimmer plötzlich 29 °C sein?"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-secondary/20 text-sm outline-none focus:border-amber-500 transition-colors"
+            />
+            <button
+              type="button"
+              disabled={geminiLoading || !inputG.trim()}
+              onClick={() => handleGeminiTest(inputG)}
+              className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[var(--color-btn)] text-[var(--color-inverse)] hover:bg-[var(--color-btn-hover)] disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              {geminiLoading ? "Sendet..." : "Senden"}
+            </button>
+          </div>
+
+          {geminiError && (
+            <p className="text-xs font-medium text-[var(--color-warm)]">
+              {geminiError}
+            </p>
+          )}
+
+          {outputG && (
+            <div className="p-4 rounded-xl bg-black/5 dark:bg-white/5 text-sm leading-relaxed whitespace-pre-line">
+              {outputG}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
