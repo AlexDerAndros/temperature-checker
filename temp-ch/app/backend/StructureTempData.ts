@@ -95,16 +95,16 @@ const addWarning = async (
       return;
     }
 
-    let reason = "";
+    let answer = "";
     try {
       const result = await askGemini(prompt);
       if (result?.ok && result.text) {
-        reason = result.text.trim();
+        answer = result.text.trim();
       } else {
-        console.warn("Gemini lieferte keine Begründung:", result?.error);
+        answer = "Gemini lieferte keine Begründung:", result?.error;
       }
     } catch (geminiErr) {
-      console.error("Fehler beim Generieren der KI-Begründung:", geminiErr);
+      console.log("Fehler beim Generieren der KI-Begründung:", geminiErr);
     }
 
     await dbAdmin.collection("warnings").add({
@@ -115,7 +115,7 @@ const addWarning = async (
       temperature: temp,
       user: assignedUser,
       warning: warningText,
-      reason,
+      reason: answer || "Error",
     });
   } catch (e) {
     console.error("Fehler beim Hinzufügen der Warnung:", e);
