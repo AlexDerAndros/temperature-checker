@@ -376,7 +376,7 @@ export default function WarningsPage() {
           </div>
         )}
 
-        {/* Gemini-Testbereich */}
+        {/* Gemini-Testbereich
         <section
           className={`${container} ${transition} p-5 md:p-6 rounded-2xl border border-secondary/15 flex flex-col gap-4`}
         >
@@ -422,7 +422,7 @@ export default function WarningsPage() {
               {outputG}
             </div>
           )}
-        </section>
+        </section> */}
       </div>
     </div>
   );
