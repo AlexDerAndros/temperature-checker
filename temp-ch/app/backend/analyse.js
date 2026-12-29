@@ -6,7 +6,7 @@ const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
-export async function askGemini(prompt: string) {
+export async function askGemini(prompt) {
   try {
     const response = await ai.models.generateContent({
       model: "gemini-3.1-flash-lite",
