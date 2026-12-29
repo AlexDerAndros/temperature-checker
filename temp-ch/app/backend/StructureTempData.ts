@@ -1,6 +1,6 @@
 import express from "express";
 import { dbAdmin } from "../config/firebaseServer.js";
-import { askGemini } from "./analyse.js";
+import { askGemini } from "./analyse";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
