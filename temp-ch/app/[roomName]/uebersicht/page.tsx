@@ -73,8 +73,11 @@ export default function Dashboard() {
           );
 
           if (matchedRoom) {
-            setIsRoomValid(true);
             setVerifiedRoomName(matchedRoom.id);
+            setIsRoomValid(true);
+          } else if (decodedUrlRoom.toLowerCase() === "kein raum") {
+            setIsRoomValid(true)
+            setVerifiedRoomName("Kein Raum")
           } else {
             setIsRoomValid(false);
             setVerifiedRoomName("");

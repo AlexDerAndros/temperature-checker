@@ -73,6 +73,9 @@ export default function Homepage() {
           if (matchedRoom) {
             setVerifiedRoomName(matchedRoom.id);
             setIsRoomValid(true);
+          } else if (decodedUrlRoom.toLowerCase() === "kein raum") {
+            setIsRoomValid(true)
+            setVerifiedRoomName("Kein Raum")
           } else {
             setIsRoomValid(false);
           }
