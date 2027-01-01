@@ -10,30 +10,41 @@ export interface EditSensorInput {
   user?: string;
   actorUser?: string; // optionaler Check, wer die Änderung ausführt
 }
-//Login
-export const addUser = async (email: string | null): Promise<{ success: boolean; error?: string }> => {
-  // Wenn keine E-Mail übergeben wurde, brechen wir direkt ab
-  if (!email) {
+export const addUser = async (
+  email: string | null
+): Promise<{ success: boolean; error?: string }> => {
+  if (!email || typeof email !== "string") {
     console.warn("addUser abgebrochen: Keine E-Mail-Adresse übergeben.");
     return { success: false, error: "Keine E-Mail vorhanden" };
   }
 
+  const normalizedEmail = email.trim().toLowerCase();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  if (
+    normalizedEmail.length === 0 ||
+    normalizedEmail.length > 254 ||
+    !emailRegex.test(normalizedEmail)
+  ) {
+    console.warn("addUser abgebrochen: Ungültiges E-Mail-Format.");
+    return { success: false, error: "Ungültige E-Mail-Adresse" };
+  }
+
   try {
-    // Wir nutzen die E-Mail als Dokument-ID (alternativ UID, je nach deiner Struktur)
-    const userRef = dbAdmin.collection("users").doc(email);
+    const userRef = dbAdmin.collection("users").doc(normalizedEmail);
     const doc = await userRef.get();
 
     if (!doc.exists) {
       await userRef.set({
-        email: email,
-        role: "user", // Standardrolle
-        createdAt: new Date().toISOString(), 
+        email: normalizedEmail,
+        role: "user",
+        createdAt: new Date().toISOString(),
         highestTemp: 30,
-        lowestTemp: 0
+        lowestTemp: 0,
       });
-      console.log("Neuer User in Firestore angelegt:", email);
+      console.log("Neuer User in Firestore angelegt:", normalizedEmail);
     } else {
-      console.log("User existiert bereits, Daten bleiben erhalten:", email);
+      console.log("User existiert bereits, Daten bleiben erhalten:", normalizedEmail);
     }
 
     return { success: true };
