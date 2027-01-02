@@ -15,6 +15,7 @@
 
 # database config
 app/configAdmin/
+app/esp32/secrets.py
 # next.js
 /.next/
 /out/
